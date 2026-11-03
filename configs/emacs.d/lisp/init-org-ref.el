@@ -4,7 +4,9 @@
 
 (require 'oc-csl)
 
-(use-package ivy-bibtex :ensure t)
+(use-package ivy-bibtex
+  :ensure t
+  :commands ivy-bibtex)
 
 ; (use-package org-ref-ivy
 ;   :after org-ref
@@ -19,7 +21,12 @@
 (use-package org-ref
   :after org
   :ensure t
-  :config
+  :commands org-ref-insert-ref-link
+  :init
+  ;; Register citation link types when the first Org buffer is opened.
+  (add-hook 'org-mode-hook (lambda () (require 'org-ref)))
+  (with-eval-after-load 'org
+    (define-key org-mode-map (kbd "C-c i") #'org-ref-insert-ref-link))
   ;(setq reftex-default-bibliography '("~/Dropbox/bib/library.bib"))
   ;(setq org-ref-bibliography-notes "~/GDrive/bib/notes.org"
   ;      org-ref-default-bibliography '("~/GDrive/bib/library.bib")
@@ -34,6 +41,7 @@
 
   (setq bibtex-completion-pdf-field "file")
 
+  :config
   ; for Mendeley
  ;(setq org-ref-get-pdf-filename-function 'org-ef-get-mendeley-filename)
 (setq org-ref-get-pdf-filename-function 'org-ref-get-pdf-filename-bibtex-completion)
@@ -79,8 +87,7 @@
       org-ref-cite-onclick-function (lambda (_) (org-ref-citation-hydra/body)))
 
 (setq bibtex-completion-pdf-symbol "⌘")
-(setq bibtex-completion-notes-symbol "✎")
-(define-key org-mode-map (kbd "C-c i") 'org-ref-insert-ref-link))
+(setq bibtex-completion-notes-symbol "✎"))
 
 (defun org-export-latex-no-toc (depth)
     (when depth

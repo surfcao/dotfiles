@@ -12,6 +12,7 @@
 
 (use-package gptel
 	     :ensure t
+             :commands (gptel gptel-send gptel-menu)
 	     :config
 	     ;(setq gptel-debug t)
 	     ;; OPTIONAL configuration
@@ -38,23 +39,14 @@
 (use-package copilot
   :ensure t 
   :custom
-  (copilot-max-char -1)
+  (copilot-max-char 100000)
   (copilot-indent-offset-warning-disable t)
 
-  :config
-  ;; Avoid blocking startup on server install checks.
-  (run-with-idle-timer
-   2 nil
-   (lambda ()
-     (unless (copilot-installed-version)
-       (copilot-install-server))))
-
-  (dolist (hook '(python-mode-hook
-                  python-ts-mode-hook
-                  emacs-lisp-mode-hook
-                  ess-r-mode-hook
-                  sh-mode-hook))
-    (add-hook hook #'copilot-mode))
+  :hook ((python-mode . copilot-mode)
+         (python-ts-mode . copilot-mode)
+         (emacs-lisp-mode . copilot-mode)
+         (ess-r-mode . copilot-mode)
+         (sh-mode . copilot-mode))
 
   :bind
   (:map copilot-completion-map

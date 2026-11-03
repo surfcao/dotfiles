@@ -24,7 +24,7 @@
      :config
      ;; comment out for now
      ;(conda-env-activate (getenv "CONDA_DEFAULT_ENV"))
-     (setq-default mode-line-format (cons mode-line-format '(:exec conda-env-current-name)))
+     (add-to-list 'global-mode-string 'conda-env-current-name t)
      ;; if you want interactive shell support, include:
      ;;(conda-env-initialize-interactive-shells)
      ;; if you want eshell support, include:
@@ -52,8 +52,10 @@
 (when (my-python-use-treesit-p)
   (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode)))
 
-(evil-leader/set-key-for-mode 'python-mode "F" 'python-shell-send-file)
-(evil-leader/set-key-for-mode 'python-mode "r" 'python-shell-send-region)
+(dolist (mode '(python-mode python-ts-mode))
+  (evil-leader/set-key-for-mode mode
+    "F" 'python-shell-send-file
+    "r" 'python-shell-send-region))
 
 ;; Hide the modeline for inferior python processes.  This is not a necessary
 ;; package but it's helpful to make better use of the screen real-estate at our

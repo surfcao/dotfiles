@@ -47,6 +47,8 @@
 (eval-when-compile
   (require 'use-package))
 
+(require 'init-platform)
+
 (defun my-gptel-send ()
   "Load my gptel backend setup before calling `gptel-send'."
   (interactive)
@@ -98,7 +100,7 @@
 
 (defvar backup-dir "~/.emacs.d/backups/")
 (setq backup-directory-alist (list (cons "." backup-dir)))
-(setq auto-save-file-name-transforms (list (list ".*" backup-dir )))
+(setq auto-save-file-name-transforms (list (list ".*" backup-dir 'sha256)))
 ;(setq make-backup-files nil)
 ;(setq auto-save-default nil)
 
@@ -107,7 +109,6 @@
 ;(add-to-list 'auto-mode-alist '("\\.twig$" . web-mode))
 
 ;;; My own configurations, which are bundled in my dotfiles.
-(require 'init-platform)
 (require 'init-global-functions)
 
 ;; password
@@ -179,11 +180,11 @@
 (require 'init-flycheck)
 ;(require 'init-tmux)
 
-;; Defer non-critical modules so startup reaches an interactive state faster.
-(run-with-idle-timer 1 nil (lambda () (require 'init-w3m)))
-(run-with-idle-timer 2 nil (lambda () (require 'init-pdf)))
-(run-with-idle-timer 3 nil (lambda () (require 'init-org-ref)))
-(run-with-idle-timer 4 nil (lambda () (require 'init-llm)))
+;; Register commands, file associations and hooks; load packages on first use.
+(require 'init-w3m)
+(require 'init-pdf)
+(require 'init-org-ref)
+(require 'init-llm)
 
 ;;; <EGLOT> configuration, pick this or the LSP configuration but not both.
 ;; Using Eglot with Pyright, a language server for Python.
@@ -311,7 +312,7 @@
               (wgrep-ag-setup)
               (define-key ag-mode-map (kbd "n") 'evil-search-next)
               (define-key ag-mode-map (kbd "N") 'evil-search-previous)))
-  (setq ag-executable "/usr/local/bin/ag")
+  (setq ag-executable (or (executable-find "ag") "ag"))
   (setq ag-highlight-search t)
   (setq ag-reuse-buffers t)
   (setq ag-reuse-window t))
@@ -536,15 +537,17 @@
   :ensure t
   ;:defer t
   :config
-  (yas-reload-all)
   ;; Bind `SPC' to `yas-expand' when snippet expansion available (it
   ;; will still call `self-insert-command' otherwise).
   ;(define-key yas-minor-mode-map (kbd "SPC") yas-maybe-expand)
   ;(define-key yas-minor-mode-map [tab] yas-maybe-expand)
   ;; Bind `C-c y' to `yas-expand' ONLY.
   (define-key yas-minor-mode-map (kbd "C-c y") #'yas-expand)
-  (setq yas-snippet-dirs '("~/.emacs.d/snippets"
-                           "~/.emacs.d/remote-snippets"))
+  (setq yas-snippet-dirs
+        (cl-remove-if-not #'file-directory-p
+                          '("~/.emacs.d/snippets"
+                            "~/.emacs.d/remote-snippets")))
+  (yas-reload-all)
   (setq tab-always-indent 'complete)
   (setq yas-prompt-functions '(yas-completing-prompt
                                yas-ido-prompt
@@ -725,9 +728,9 @@ The IGNORED argument is... Ignored."
                    (save-excursion
                      (eshell-bol)
                      (and (looking-at-p (s-concat word "$")) word)))))
-    (candidates (remove-duplicates
+    (candidates (cl-remove-duplicates
                  (->> (ring-elements eshell-history-ring)
-                      (remove-if-not (lambda (item) (s-prefix-p arg item)))
+                      (cl-remove-if-not (lambda (item) (s-prefix-p arg item)))
                       (mapcar 's-trim))
                  :test 'string=))
     (sorted t)))
