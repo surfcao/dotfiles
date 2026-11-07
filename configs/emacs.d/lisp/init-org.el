@@ -576,6 +576,10 @@ TAG is chosen interactively from the global tags completion table."
     "s"  'org-schedule
     "t"  'air-org-set-tags)
 
+  (evil-leader/set-key-for-mode 'org-agenda-mode
+    "D" 'org-agenda-deadline
+    "s" 'org-agenda-schedule)
+
   (add-hook 'org-agenda-mode-hook
             (lambda ()
               (setq org-habit-graph-column 50)
