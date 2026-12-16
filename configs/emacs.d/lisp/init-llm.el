@@ -56,4 +56,10 @@
         ("M-l" . copilot-next-completion)
         ("M-;" . copilot-accept-completion-by-word)))
 
+(use-package agent-shell
+  :ensure t
+  :commands (agent-shell
+             agent-shell-anthropic-start-claude-code
+             agent-shell-openai-start-codex))
+
 (provide 'init-llm)
