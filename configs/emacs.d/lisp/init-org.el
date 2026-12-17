@@ -576,8 +576,13 @@ TAG is chosen interactively from the global tags completion table."
     "s"  'org-schedule
     "t"  'air-org-set-tags)
 
+  (evil-leader/set-key-for-mode 'org-agenda-mode
+    "D" 'org-agenda-deadline
+    "s" 'org-agenda-schedule)
+
   (add-hook 'org-agenda-mode-hook
             (lambda ()
+              (evil-leader-mode 1)
               (setq org-habit-graph-column 50)
               (define-key org-agenda-mode-map "H"          'beginning-of-buffer)
               (define-key org-agenda-mode-map "j"          'org-agenda-next-item)
@@ -611,6 +616,8 @@ TAG is chosen interactively from the global tags completion table."
 
   (add-hook 'org-mode-hook
             (lambda ()
+              ;; Replace any global leader map inherited during mode setup.
+              (evil-leader-mode 1)
 	      ; enable yas, guofeng
 	      (yas-minor-mode t)
 	      ;; Special plain list leader inserts
