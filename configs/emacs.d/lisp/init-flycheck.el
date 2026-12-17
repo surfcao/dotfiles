@@ -12,11 +12,35 @@
          (python-ts-mode . flyspell-prog-mode)
          (emacs-lisp-mode . flyspell-prog-mode))
   :init
+  ;; Use aspell (brew install aspell) with US English.
   (setq ispell-program-name
         (or (executable-find "aspell")
-            (executable-find "hunspell")
             (and (file-executable-p "/opt/homebrew/bin/aspell") "/opt/homebrew/bin/aspell")
             (and (file-executable-p "/usr/local/bin/aspell") "/usr/local/bin/aspell")))
+  (setq ispell-dictionary "en_US"
+        ispell-extra-args '("--sug-mode=ultra" "--lang=en_US"))
+  ;; Don't try to turn Flyspell on when no usable dictionary exists (e.g.
+  ;; aspell not installed): check once, then make every
+  ;; `flyspell-mode' call (hooks, org/markdown/tex setup) a no-op.
+  (defvar my-spellchecker-usable 'unknown)
+  (defun my-spellchecker-usable-p ()
+    (when (eq my-spellchecker-usable 'unknown)
+      (require 'ispell)
+      (setq my-spellchecker-usable
+            (and (or ispell-program-name
+                     (progn (message "Flyspell disabled: aspell not found (run: brew install aspell)") nil))
+                 (condition-case err
+                     (progn (ispell-set-spellchecker-params) t)
+                   (error
+                    (message "Flyspell disabled: %s (run: brew install aspell)"
+                             (error-message-string err))
+                    nil)))))
+    my-spellchecker-usable)
+  (defun my-flyspell-skip-p (&optional arg)
+    (and (not (and (numberp arg) (< arg 1)))
+         (not (memq arg '(toggle -1)))
+         (not (my-spellchecker-usable-p))))
+  (advice-add 'flyspell-mode :before-until #'my-flyspell-skip-p)
   :custom
   (flyspell-abbrev-p t)
   (flyspell-issue-message-flag nil)

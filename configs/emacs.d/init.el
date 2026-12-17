@@ -382,7 +382,12 @@
   (setq counsel-grep-base-command "grep -niE \"%s\" %s")
   (setq ivy-height 10))
 
-(use-package dictionary :ensure t)
+;; Emacs 28+ ships dictionary.el; the old MELPA package pulls in the
+;; deprecated `cl' library.  Load lazily (z d in evil normal state).
+(use-package dictionary
+  :ensure nil
+  :defer t
+  :commands (dictionary-lookup-definition dictionary-search))
 
 ;(use-package emmet-mode
 ;  :ensure t
@@ -631,7 +636,12 @@
 (use-package gruvbox-theme :ensure t :defer t)
 (use-package solarized-theme :ensure t :defer t)
 (use-package color-theme-sanityinc-tomorrow :ensure t :defer t)
-(load-theme 'nord t)
+;; nord-theme sets the region :foreground to nil unless
+;; `nord-region-highlight' is "frost" or "snowstorm", which makes Emacs 31
+;; warn.  Keep the default look and just silence that message.
+(let ((inhibit-message t)
+      (message-log-max nil))
+  (load-theme 'nord t))
 ;(load-theme 'iceberg t)
 
 ;(use-package modus-themes
@@ -688,8 +698,9 @@
         (list (cons "." (expand-file-name "undo-tree-history" user-emacs-directory)))))
 
 ;;; Helpers for GNUPG, which I use for encrypting/decrypting secrets.
+;; epa-file is enabled by default; calling `epa-file-enable' again only
+;; prints "epa-file already enabled".
 (require 'epa-file)
-(epa-file-enable)
 (setq-default epa-file-cache-passphrase-for-symmetric-encryption t)
 
 (defvar show-paren-delay 0
@@ -996,7 +1007,23 @@ The IGNORED argument is... Ignored."
   (deft-use-filter-string-for-filename t)
   (deft-extensions '("md" "txt" "org"))
   (deft-default-extension "org")
-  (deft-directory (expand-file-name "~/Dropbox/org/")))
+  (deft-directory (expand-file-name "~/Dropbox/org/"))
+  :config
+  ;; Dropbox "online-only" files fail to read ("Operation canceled") and
+  ;; abort Deft's whole scan.  Skip such a file and keep going; it is
+  ;; retried on the next refresh.
+  (defun my-deft-skip-unreadable-file (orig file mtime)
+    (condition-case err
+        (funcall orig file mtime)
+      (file-error
+       (when (get-buffer "*Deft temp*") (kill-buffer "*Deft temp*"))
+       (remhash file deft-hash-mtimes)
+       (puthash file "" deft-hash-contents)
+       (puthash file nil deft-hash-titles)
+       (puthash file "" deft-hash-summaries)
+       (message "Deft: skipped unreadable %s (%s)"
+                (abbreviate-file-name file) (error-message-string err)))))
+  (advice-add 'deft-cache-newer-file :around #'my-deft-skip-unreadable-file))
 
 (provide 'init)
 ;;; init.el ends here
